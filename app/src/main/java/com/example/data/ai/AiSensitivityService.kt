@@ -111,7 +111,7 @@ class AiSensitivityService {
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) {
+        if (e is RequestTimeoutException || e is QuotaExceededException || e is org.json.JSONException) {
             return true
         }
         if (e is ServerException) {
@@ -188,11 +188,13 @@ class AiSensitivityService {
                     buffer.append(delta)
                 }
             }
-            buffer.toString().trim() to modelName
-        }
-
-        if (jsonString.isBlank()) {
-            throw IllegalStateException("O Bot de IA retornou uma resposta vazia. Tente novamente.")
+            val cleaned = buffer.toString().trimStart('\uFEFF').trim()
+            if (cleaned.isBlank()) {
+                throw IllegalStateException("O Bot de IA retornou uma resposta vazia. Tente novamente.")
+            }
+            // Validate JSON inside runWithFallback so transient stream truncation falls back cleanly.
+            JSONObject(cleaned)
+            cleaned to modelName
         }
 
         val json = JSONObject(jsonString)
@@ -251,15 +253,17 @@ class AiSensitivityService {
             val raw = e.message.orEmpty().lowercase()
             return when {
                 "app check" in raw || "403" in raw || "permission_denied" in raw || "attestation" in raw ->
-                    "O Firebase App Check recusou a validação neste APK instalado fora do AI Studio (erro 403). Você pode tentar pelo preview do AI Studio ou usar o botão \"Calcular Offline\" abaixo."
+                    "O Firebase App Check recusou a validação neste celular (erro 403). Use o botão \"Calcular Offline\" ou rode a versão assinada pelo AI Studio."
                 e is UnknownHostException || e is ConnectException || "unable to resolve host" in raw || "network" in raw ->
                     "Sem conexão com a internet no momento. Verifique o Wi-Fi/dados móveis ou toque em \"Calcular Offline\"."
                 e is TimeoutCancellationException || e is RequestTimeoutException || "deadline" in raw ->
                     "A resposta do Bot de IA demorou demais. Tente novamente ou use \"Calcular Offline\"."
                 e is QuotaExceededException || "429" in raw || "quota" in raw || "resource_exhausted" in raw ->
                     "Muitas tentativas no Bot de IA ao mesmo tempo. Aguarde alguns segundos e tente de novo."
+                e is org.json.JSONException ->
+                    "O Bot de IA enviou uma resposta incompleta. Toque em \"Tentar Novamente\"."
                 "400" in raw ->
-                    "O servidor de IA não aceitou a requisição (erro 400). Tente novamente ou use \"Calcular Offline\"."
+                    "O servidor de IA recusou o formato do pedido (erro 400). Tente novamente ou use \"Calcular Offline\"."
                 else -> {
                     val clean = e.localizedMessage?.trim().orEmpty()
                     if (clean.isNotBlank()) "Erro ao conectar com o Bot de IA: $clean"

@@ -2,7 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,13 +42,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.GeneratedSensitivity
 import com.example.data.model.toShareText
@@ -105,17 +109,37 @@ fun HistoryScreen(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "COFRE DE SENSIS",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = ElectricCyan
+            val previewLogo = if (LocalInspectionMode.current) {
+                painterResource(R.drawable.img_jj_icon_clean)
+            } else null
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AsyncImage(
+                    model = R.drawable.img_jj_icon_clean,
+                    contentDescription = stringResource(R.string.cd_jj_logo),
+                    placeholder = previewLogo,
+                    error = previewLogo,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.5.dp, ChampionshipGold, RoundedCornerShape(12.dp))
                 )
-                Text(
-                    text = "${items.size} sensibilidades calibradas e salvas no aparelho",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "COFRE DE SENSIS",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = ElectricCyan
+                    )
+                    Text(
+                        text = "${items.size} sensibilidades calibradas e salvas no aparelho",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
             }
 
             if (items.isNotEmpty()) {

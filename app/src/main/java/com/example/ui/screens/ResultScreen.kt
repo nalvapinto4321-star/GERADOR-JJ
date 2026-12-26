@@ -172,8 +172,8 @@ fun ResultScreen(
         return
     }
 
-    val previewBot = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_ai_bot_emblem)
+    val previewLogo = if (LocalInspectionMode.current) {
+        painterResource(R.drawable.img_jj_icon_clean)
     } else null
 
     Box(
@@ -203,15 +203,15 @@ fun ResultScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AsyncImage(
-                            model = R.drawable.img_ai_bot_emblem,
-                            contentDescription = stringResource(R.string.cd_ai_bot),
-                            placeholder = previewBot,
-                            error = previewBot,
+                            model = R.drawable.img_jj_icon_clean,
+                            contentDescription = stringResource(R.string.cd_jj_logo),
+                            placeholder = previewLogo,
+                            error = previewLogo,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .border(1.5.dp, ElectricCyan, RoundedCornerShape(14.dp))
+                                .border(1.5.dp, ChampionshipGold, RoundedCornerShape(14.dp))
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -298,9 +298,13 @@ fun ResultScreen(
                             putExtra(Intent.EXTRA_TEXT, result.toShareText())
                             type = "text/plain"
                         }
-                        context.startActivity(
-                            Intent.createChooser(sendIntent, "Compartilhar sensi Gerador JJ")
-                        )
+                        runCatching {
+                            context.startActivity(
+                                Intent.createChooser(sendIntent, "Compartilhar sensi Gerador JJ")
+                            )
+                        }.onFailure {
+                            onShowMessage("Nenhum app encontrado para compartilhar agora.")
+                        }
                     },
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, LaserCrimson.copy(alpha = 0.7f)),
