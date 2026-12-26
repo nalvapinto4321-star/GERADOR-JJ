@@ -1,0 +1,6 @@
+{
+  "name": "Gerador JJ",
+  "description": "Gerador futurista de sensibilidade para Free Fire com IA calibrada por celular, DPI, botão de atirar, estilo de jogador e nível de sensi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

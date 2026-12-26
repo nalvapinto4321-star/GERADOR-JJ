@@ -1,0 +1,96 @@
+package com.example.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.example.data.model.GeneratedSensitivity
+
+@Entity(tableName = "saved_sensitivities")
+data class SensitivityEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val platform: String,
+    val deviceName: String,
+    val styleName: String,
+    val styleTag: String,
+    val levelLabel: String,
+    val includeDpi: Boolean,
+    val includeFireButton: Boolean,
+    val general: Int,
+    val redDot: Int,
+    val scope2x: Int,
+    val scope4x: Int,
+    val awmScope: Int,
+    val freeLook: Int,
+    val dpiValue: Int?,
+    val dpiNote: String,
+    val fireButtonSize: Int?,
+    val fireButtonTip: String,
+    val deviceSummary: String,
+    val displaySpecs: String,
+    val touchSpecs: String,
+    val performanceTier: String,
+    val dragTechnique: String,
+    val extraSystemTip: String,
+    val modelUsed: String,
+    val createdAt: Long,
+    val isFavorite: Boolean
+)
+
+fun SensitivityEntity.toDomain(): GeneratedSensitivity = GeneratedSensitivity(
+    id = id,
+    platform = platform,
+    deviceName = deviceName,
+    styleName = styleName,
+    styleTag = styleTag,
+    levelLabel = levelLabel,
+    includeDpi = includeDpi,
+    includeFireButton = includeFireButton,
+    general = general,
+    redDot = redDot,
+    scope2x = scope2x,
+    scope4x = scope4x,
+    awmScope = awmScope,
+    freeLook = freeLook,
+    dpiValue = dpiValue,
+    dpiNote = dpiNote,
+    fireButtonSize = fireButtonSize,
+    fireButtonTip = fireButtonTip,
+    deviceSummary = deviceSummary,
+    displaySpecs = displaySpecs,
+    touchSpecs = touchSpecs,
+    performanceTier = performanceTier,
+    dragTechnique = dragTechnique,
+    extraSystemTip = extraSystemTip,
+    modelUsed = modelUsed,
+    createdAt = createdAt,
+    isFavorite = isFavorite
+)
+
+fun GeneratedSensitivity.toEntity(): SensitivityEntity = SensitivityEntity(
+    id = id,
+    platform = platform,
+    deviceName = deviceName,
+    styleName = styleName,
+    styleTag = styleTag,
+    levelLabel = levelLabel,
+    includeDpi = includeDpi,
+    includeFireButton = includeFireButton,
+    general = general,
+    redDot = redDot,
+    scope2x = scope2x,
+    scope4x = scope4x,
+    awmScope = awmScope,
+    freeLook = freeLook,
+    dpiValue = dpiValue,
+    dpiNote = dpiNote,
+    fireButtonSize = fireButtonSize,
+    fireButtonTip = fireButtonTip,
+    deviceSummary = deviceSummary,
+    displaySpecs = displaySpecs,
+    touchSpecs = touchSpecs,
+    performanceTier = performanceTier,
+    dragTechnique = dragTechnique,
+    extraSystemTip = extraSystemTip,
+    modelUsed = modelUsed,
+    createdAt = createdAt,
+    isFavorite = isFavorite
+)
