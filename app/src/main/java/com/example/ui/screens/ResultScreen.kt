@@ -221,10 +221,15 @@ fun ResultScreen(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            val isOffline = result.modelUsed == com.example.data.local.OFFLINE_ENGINE_TAG
                             Text(
-                                text = "${result.platform} • Calibrado por Bot JJ",
+                                text = if (isOffline) {
+                                    "${result.platform} • Modo Offline (Fórmula)"
+                                } else {
+                                    "${result.platform} • Calibrado por Bot JJ IA"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = ElectricCyan
+                                color = if (isOffline) ChampionshipGold else ElectricCyan
                             )
                         }
                         IconButton(

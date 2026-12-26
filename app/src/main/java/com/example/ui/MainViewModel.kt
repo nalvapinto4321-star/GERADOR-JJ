@@ -170,26 +170,52 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _activeResult.value = persisted
                 _generationState.value = GenerationUiState.Success(persisted)
                 _currentTab.value = AppTab.RESULT
-                _snackbarMessage.value = "Sensi calibrada e salva automaticamente!"
+                _snackbarMessage.value = "Sensi calibrada pela IA e salva automaticamente!"
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "AI sensitivity generation timed out", e)
                 _generationState.value = GenerationUiState.Error(
-                    "A conexão com o Bot de IA demorou demais. Verifique sua internet e tente novamente."
+                    AiSensitivityService.friendlyErrorMessage(e)
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "AI sensitivity generation failed", e)
-                val rawMessage = e.localizedMessage?.trim().orEmpty()
-                val userMessage = if (rawMessage.isNotBlank()) {
-                    "Não foi possível gerar com o Bot de IA: $rawMessage"
-                } else {
-                    "Erro ao conectar com o Bot de IA. Tente novamente em instantes."
-                }
-                _generationState.value = GenerationUiState.Error(userMessage)
+                _generationState.value = GenerationUiState.Error(
+                    AiSensitivityService.friendlyErrorMessage(e)
+                )
             } finally {
                 tickerJob.cancel()
             }
+        }
+    }
+
+    fun generateOfflineSensitivity() {
+        val current = _formState.value
+        val trimmedDevice = current.deviceName.trim()
+        if (trimmedDevice.length < 2) {
+            _formState.update {
+                it.copy(validationError = "Digite a marca e o modelo do seu celular antes de gerar.")
+            }
+            return
+        }
+
+        val request = SensitivityRequest(
+            platform = current.platform,
+            deviceName = trimmedDevice,
+            includeDpi = current.includeDpi,
+            includeFireButton = current.includeFireButton,
+            style = current.selectedStyle,
+            level = current.level
+        )
+
+        viewModelScope.launch {
+            val offlineResult = com.example.data.local.OfflineSensitivityCalculator.calculate(request)
+            val savedId = repository.save(offlineResult)
+            val persisted = offlineResult.copy(id = savedId)
+            _activeResult.value = persisted
+            _generationState.value = GenerationUiState.Success(persisted)
+            _currentTab.value = AppTab.RESULT
+            _snackbarMessage.value = "Sensi calculada em modo offline e salva!"
         }
     }
 

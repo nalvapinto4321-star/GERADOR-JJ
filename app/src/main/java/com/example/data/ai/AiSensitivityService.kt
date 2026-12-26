@@ -21,6 +21,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import java.net.ConnectException
+import java.net.UnknownHostException
 
 private const val TAG = "AiSensitivityService"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
@@ -52,15 +54,9 @@ class AiSensitivityService {
             "scope4x" to Schema.integer(description = "Sensibilidade Mira 4x de 0 a 200"),
             "awmScope" to Schema.integer(description = "Sensibilidade Mira AWM de 0 a 200"),
             "freeLook" to Schema.integer(description = "Sensibilidade Olhadinha de 0 a 200"),
-            "dpiValue" to Schema.integer(
-                description = "Valor exato de DPI recomendado para Android (ex: 580 a 960). Para iPhone ou quando sem DPI, use 0.",
-                nullable = true
-            ),
+            "dpiValue" to Schema.integer(description = "Valor exato de DPI recomendado para Android (ex: 580 a 960). Para iPhone ou quando sem DPI, use 0."),
             "dpiNote" to Schema.string(description = "Explicação curta sobre a DPI segura do aparelho ou ajuste equivalente no iPhone (Cursor de Rastreamento / Refinado)."),
-            "fireButtonSize" to Schema.integer(
-                description = "Tamanho recomendado do botão de atirar em porcentagem (38 a 72). Se não solicitado, use 0.",
-                nullable = true
-            ),
+            "fireButtonSize" to Schema.integer(description = "Tamanho recomendado do botão de atirar em porcentagem (38 a 72). Se não solicitado, use 0."),
             "fireButtonTip" to Schema.string(description = "Dica curta de posicionamento e puxada do botão de atirar para esse celular."),
             "deviceSummary" to Schema.string(description = "Análise resumida real do celular informado em português (máximo 2 frases)."),
             "displaySpecs" to Schema.string(description = "Especificação curta da tela e taxa de atualização (ex: AMOLED 6.4\" • 120Hz)."),
@@ -68,8 +64,7 @@ class AiSensitivityService {
             "performanceTier" to Schema.string(description = "Categoria do aparelho no Free Fire (ex: Intermediário Gamer / Top de Linha / Entrada Otimizado)."),
             "dragTechnique" to Schema.string(description = "Dica prática de puxada de capa calibrada para o estilo do jogador escolhido."),
             "extraSystemTip" to Schema.string(description = "Dica extra de calibração do sistema (ex: Velocidade do Ponteiro, Escala de Animação, Game Booster ou Controle Assistivo no iOS).")
-        ),
-        optionalProperties = listOf("dpiValue", "fireButtonSize")
+        )
     )
 
     private val systemPrompt = content {
@@ -149,6 +144,15 @@ class AiSensitivityService {
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel, FALLBACK_MODEL_NAME) }
     }
 
+    private fun JSONObject.safeInt(key: String, defaultValue: Int): Int {
+        if (!has(key) || isNull(key)) return defaultValue
+        return when (val raw = opt(key)) {
+            is Number -> raw.toInt()
+            is String -> raw.trim().toDoubleOrNull()?.toInt() ?: defaultValue
+            else -> defaultValue
+        }
+    }
+
     suspend fun generateSensitivity(request: SensitivityRequest): GeneratedSensitivity {
         val dpiInstruction = when {
             request.includeDpi && request.platform == PlatformType.ANDROID ->
@@ -173,7 +177,7 @@ class AiSensitivityService {
             appendLine("Nível de Sensibilidade desejado: ${request.level.label} (${request.level.description})")
             appendLine(dpiInstruction)
             appendLine(fireButtonInstruction)
-            appendLine("Pesquise mentalmente as especificações reais deste modelo (tela, Hz, toque, DPI nativa, desempenho) e justifique brevemente.")
+            appendLine("Considere as especificações reais deste modelo (tela, Hz, toque, DPI nativa, desempenho) e justifique brevemente.")
         }
 
         val (jsonString, usedModel) = runWithFallback { model, modelName ->
@@ -184,7 +188,7 @@ class AiSensitivityService {
                     buffer.append(delta)
                 }
             }
-            buffer.toString() to modelName
+            buffer.toString().trim() to modelName
         }
 
         if (jsonString.isBlank()) {
@@ -193,21 +197,21 @@ class AiSensitivityService {
 
         val json = JSONObject(jsonString)
 
-        val general = json.getInt("general").coerceIn(0, 200)
-        val redDot = json.getInt("redDot").coerceIn(0, 200)
-        val scope2x = json.getInt("scope2x").coerceIn(0, 200)
-        val scope4x = json.getInt("scope4x").coerceIn(0, 200)
-        val awmScope = json.getInt("awmScope").coerceIn(0, 200)
-        val freeLook = json.getInt("freeLook").coerceIn(0, 200)
+        val general = json.safeInt("general", 172).coerceIn(0, 200)
+        val redDot = json.safeInt("redDot", 160).coerceIn(0, 200)
+        val scope2x = json.safeInt("scope2x", 150).coerceIn(0, 200)
+        val scope4x = json.safeInt("scope4x", 142).coerceIn(0, 200)
+        val awmScope = json.safeInt("awmScope", 98).coerceIn(0, 200)
+        val freeLook = json.safeInt("freeLook", 155).coerceIn(0, 200)
 
-        val rawDpi = if (json.isNull("dpiValue")) 0 else json.optInt("dpiValue", 0)
+        val rawDpi = json.safeInt("dpiValue", 0)
         val dpiValue = if (request.includeDpi && request.platform == PlatformType.ANDROID && rawDpi > 0) {
             rawDpi.coerceIn(320, 1440)
         } else {
             null
         }
 
-        val rawButton = if (json.isNull("fireButtonSize")) 0 else json.optInt("fireButtonSize", 0)
+        val rawButton = json.safeInt("fireButtonSize", 0)
         val fireButtonSize = if (request.includeFireButton && rawButton > 0) {
             rawButton.coerceIn(35, 80)
         } else {
@@ -240,5 +244,28 @@ class AiSensitivityService {
             extraSystemTip = json.optString("extraSystemTip").trim(),
             modelUsed = usedModel
         )
+    }
+
+    companion object {
+        fun friendlyErrorMessage(e: Exception): String {
+            val raw = e.message.orEmpty().lowercase()
+            return when {
+                "app check" in raw || "403" in raw || "permission_denied" in raw || "attestation" in raw ->
+                    "O Firebase App Check recusou a validação neste APK instalado fora do AI Studio (erro 403). Você pode tentar pelo preview do AI Studio ou usar o botão \"Calcular Offline\" abaixo."
+                e is UnknownHostException || e is ConnectException || "unable to resolve host" in raw || "network" in raw ->
+                    "Sem conexão com a internet no momento. Verifique o Wi-Fi/dados móveis ou toque em \"Calcular Offline\"."
+                e is TimeoutCancellationException || e is RequestTimeoutException || "deadline" in raw ->
+                    "A resposta do Bot de IA demorou demais. Tente novamente ou use \"Calcular Offline\"."
+                e is QuotaExceededException || "429" in raw || "quota" in raw || "resource_exhausted" in raw ->
+                    "Muitas tentativas no Bot de IA ao mesmo tempo. Aguarde alguns segundos e tente de novo."
+                "400" in raw ->
+                    "O servidor de IA não aceitou a requisição (erro 400). Tente novamente ou use \"Calcular Offline\"."
+                else -> {
+                    val clean = e.localizedMessage?.trim().orEmpty()
+                    if (clean.isNotBlank()) "Erro ao conectar com o Bot de IA: $clean"
+                    else "Não foi possível conectar ao Bot de IA agora. Verifique a internet ou use \"Calcular Offline\"."
+                }
+            }
+        }
     }
 }

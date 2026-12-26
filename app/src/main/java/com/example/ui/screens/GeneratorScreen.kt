@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -108,6 +109,7 @@ fun GeneratorScreen(
     onStyleSelect: (ProPlayerStyle) -> Unit,
     onLevelSelect: (SensitivityLevel) -> Unit,
     onGenerateClick: () -> Unit,
+    onGenerateOfflineClick: () -> Unit,
     onDismissError: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -136,6 +138,7 @@ fun GeneratorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -145,63 +148,6 @@ fun GeneratorScreen(
                 title = stringResource(R.string.hero_title),
                 subtitle = stringResource(R.string.hero_subtitle)
             )
-
-            // Error banner if AI call failed
-            if (generationState is GenerationUiState.Error) {
-                TacticalSurfaceCard(
-                    borderColor = LaserCrimson.copy(alpha = 0.8f),
-                    glowColor = LaserCrimson.copy(alpha = 0.14f)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ErrorOutline,
-                            contentDescription = null,
-                            tint = LaserCrimson,
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .size(22.dp)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "Falha na calibração",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = LaserCrimson
-                            )
-                            Text(
-                                text = generationState.message,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextPrimary
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    onDismissError()
-                                    onGenerateClick()
-                                }) {
-                                    Text(
-                                        text = stringResource(R.string.cta_retry),
-                                        color = ElectricCyan
-                                    )
-                                }
-                                TextButton(onClick = onDismissError) {
-                                    Text(
-                                        text = "Fechar",
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
 
             // 1. Platform Selector
             TacticalSurfaceCard(glowColor = CyanGlowSoft.copy(alpha = 0.4f)) {
@@ -661,6 +607,98 @@ fun GeneratorScreen(
                         color = TextSecondary
                     )
                 }
+            }
+
+            // Error banner placed directly above the Generate CTA so it's always visible on phone screens
+            if (generationState is GenerationUiState.Error) {
+                TacticalSurfaceCard(
+                    borderColor = LaserCrimson.copy(alpha = 0.85f),
+                    glowColor = LaserCrimson.copy(alpha = 0.16f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ErrorOutline,
+                                contentDescription = null,
+                                tint = LaserCrimson,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(22.dp)
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "Bot de IA indisponível agora",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = LaserCrimson
+                                )
+                                Text(
+                                    text = generationState.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onDismissError()
+                                    onGenerateOfflineClick()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ChampionshipGold,
+                                    contentColor = TextOnAccent
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("calculate_offline_button")
+                            ) {
+                                Text(
+                                    text = "Calcular Offline",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    onDismissError()
+                                    onGenerateClick()
+                                },
+                                modifier = Modifier.testTag("retry_ai_button")
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.cta_retry),
+                                    color = ElectricCyan
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (formState.validationError != null) {
+                Text(
+                    text = formState.validationError,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LaserCrimson,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
             }
 
             // Primary Futuristic Generate CTA Button

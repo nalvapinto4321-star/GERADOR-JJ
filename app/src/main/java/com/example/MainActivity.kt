@@ -56,7 +56,6 @@ import com.example.ui.theme.CyanGlowSoft
 import com.example.ui.theme.DeepNavySurface
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.GeradorJJTheme
-import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.TacticalCardElevated
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -247,6 +246,7 @@ private fun GeradorJJApp(
                             onStyleSelect = viewModel::selectStyle,
                             onLevelSelect = viewModel::selectLevel,
                             onGenerateClick = viewModel::generateSensitivity,
+                            onGenerateOfflineClick = viewModel::generateOfflineSensitivity,
                             onDismissError = viewModel::dismissError
                         )
 
